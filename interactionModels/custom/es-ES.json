@@ -1,0 +1,1630 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "intents": [
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": [
+            "cancelar",
+            "cancela",
+            "olvídalo",
+            "no importa"
+          ]
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": [
+            "ayuda",
+            "ayúdame",
+            "qué puedo preguntar",
+            "cómo funciona esto"
+          ]
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": [
+            "para",
+            "detente",
+            "basta",
+            "salir",
+            "adiós",
+            "chao",
+            "termina"
+          ]
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        },
+        {
+          "name": "ChatIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "dime {pregunta}",
+            "dígame {pregunta}",
+            "dime por favor {pregunta}",
+            "me dices {pregunta}",
+            "me puedes decir {pregunta}",
+            "puedes decirme {pregunta}",
+            "me podrías decir {pregunta}",
+            "podrías decirme {pregunta}",
+            "quiero saber {pregunta}",
+            "yo quiero saber {pregunta}",
+            "quisiera saber {pregunta}",
+            "necesito saber {pregunta}",
+            "me gustaría saber {pregunta}",
+            "quiero preguntarte {pregunta}",
+            "quiero que me digas {pregunta}",
+            "sabes {pregunta}",
+            "tú sabes {pregunta}",
+            "sabe {pregunta}",
+            "pregunta {pregunta}",
+            "te pregunto {pregunta}",
+            "una pregunta {pregunta}",
+            "tengo una duda {pregunta}",
+            "tengo una pregunta {pregunta}",
+            "responde {pregunta}",
+            "respóndeme {pregunta}",
+            "contéstame {pregunta}",
+            "averigua {pregunta}",
+            "háblame de {pregunta}",
+            "háblame sobre {pregunta}",
+            "información sobre {pregunta}",
+            "sobre {pregunta}",
+            "acerca de {pregunta}",
+            "si {pregunta}",
+            "y {pregunta}",
+            "decidme {pregunta}",
+            "me podéis decir {pregunta}",
+            "oye {pregunta}"
+          ]
+        },
+        {
+          "name": "QueIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "qué {pregunta}"
+          ]
+        },
+        {
+          "name": "QueEsIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "qué es {pregunta}",
+            "dime qué es {pregunta}",
+            "sabes qué es {pregunta}"
+          ]
+        },
+        {
+          "name": "CualIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "cuál {pregunta}",
+            "cuáles {pregunta}"
+          ]
+        },
+        {
+          "name": "QuienIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "quién {pregunta}",
+            "quiénes {pregunta}"
+          ]
+        },
+        {
+          "name": "CuandoIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "cuándo {pregunta}"
+          ]
+        },
+        {
+          "name": "DondeIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "dónde {pregunta}",
+            "en dónde {pregunta}",
+            "adónde {pregunta}"
+          ]
+        },
+        {
+          "name": "DeDondeIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "de dónde {pregunta}"
+          ]
+        },
+        {
+          "name": "ComoIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "cómo {pregunta}"
+          ]
+        },
+        {
+          "name": "PorQueIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "por qué {pregunta}"
+          ]
+        },
+        {
+          "name": "ParaQueIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "para qué {pregunta}"
+          ]
+        },
+        {
+          "name": "EnQueIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "en qué {pregunta}"
+          ]
+        },
+        {
+          "name": "DeQueIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "de qué {pregunta}"
+          ]
+        },
+        {
+          "name": "AQueIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "a qué {pregunta}"
+          ]
+        },
+        {
+          "name": "CuantoIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "cuánto {pregunta}",
+            "cuánta {pregunta}"
+          ]
+        },
+        {
+          "name": "CuantosIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "cuántos {pregunta}",
+            "cuántas {pregunta}"
+          ]
+        },
+        {
+          "name": "EsVerdadIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "es verdad que {pregunta}",
+            "es cierto que {pregunta}"
+          ]
+        },
+        {
+          "name": "ExplicaIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "explícame {pregunta}",
+            "explica {pregunta}",
+            "me explicas {pregunta}",
+            "me puedes explicar {pregunta}",
+            "puedes explicarme {pregunta}",
+            "me podrías explicar {pregunta}",
+            "quiero que me expliques {pregunta}",
+            "explicadme {pregunta}"
+          ]
+        },
+        {
+          "name": "CuentaIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "cuéntame {pregunta}",
+            "cuenta {pregunta}",
+            "me cuentas {pregunta}",
+            "me puedes contar {pregunta}",
+            "puedes contarme {pregunta}",
+            "quiero que me cuentes {pregunta}",
+            "contadme {pregunta}"
+          ]
+        },
+        {
+          "name": "EscribeIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "escribe {pregunta}",
+            "escríbeme {pregunta}",
+            "inventa {pregunta}",
+            "invéntame {pregunta}",
+            "hazme {pregunta}"
+          ]
+        },
+        {
+          "name": "RecomiendaIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "recomiéndame {pregunta}",
+            "recomienda {pregunta}",
+            "me recomiendas {pregunta}",
+            "sugiéreme {pregunta}",
+            "aconséjame {pregunta}"
+          ]
+        },
+        {
+          "name": "TraduceIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "traduce {pregunta}",
+            "tradúceme {pregunta}"
+          ]
+        },
+        {
+          "name": "CalculaIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "calcula {pregunta}",
+            "calcúlame {pregunta}"
+          ]
+        },
+        {
+          "name": "LibreIntent",
+          "slots": [
+            {
+              "name": "texto",
+              "type": "TextoLibre"
+            }
+          ],
+          "samples": [
+            "{texto}"
+          ]
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        }
+      ],
+      "types": [
+        {
+          "name": "TextoLibre",
+          "values": [
+            {
+              "name": {
+                "value": "nosotros en el futuro seremos más jóvenes"
+              }
+            },
+            {
+              "name": {
+                "value": "la luna se está alejando de la tierra"
+              }
+            },
+            {
+              "name": {
+                "value": "los perros pueden ver colores"
+              }
+            },
+            {
+              "name": {
+                "value": "el café es malo para el corazón"
+              }
+            },
+            {
+              "name": {
+                "value": "mi hijo no quiere comer verduras"
+              }
+            },
+            {
+              "name": {
+                "value": "tengo dolor de cabeza desde ayer"
+              }
+            },
+            {
+              "name": {
+                "value": "hoy hace mucho frío"
+              }
+            },
+            {
+              "name": {
+                "value": "el universo tiene un final"
+              }
+            },
+            {
+              "name": {
+                "value": "las plantas sienten dolor"
+              }
+            },
+            {
+              "name": {
+                "value": "existe vida en otros planetas"
+              }
+            },
+            {
+              "name": {
+                "value": "cuánto pesa una ballena azul"
+              }
+            },
+            {
+              "name": {
+                "value": "la gente antes vivía menos años"
+              }
+            },
+            {
+              "name": {
+                "value": "los dinosaurios tenían plumas"
+              }
+            },
+            {
+              "name": {
+                "value": "me siento cansado todo el día"
+              }
+            },
+            {
+              "name": {
+                "value": "necesito una idea para la cena"
+              }
+            },
+            {
+              "name": {
+                "value": "mañana tengo una entrevista de trabajo"
+              }
+            },
+            {
+              "name": {
+                "value": "el agua del mar es salada"
+              }
+            },
+            {
+              "name": {
+                "value": "los gatos ven en la oscuridad"
+              }
+            },
+            {
+              "name": {
+                "value": "la inteligencia artificial nos va a reemplazar"
+              }
+            },
+            {
+              "name": {
+                "value": "cuál es la capital de australia"
+              }
+            },
+            {
+              "name": {
+                "value": "el chocolate engorda"
+              }
+            },
+            {
+              "name": {
+                "value": "quiero aprender a tocar guitarra"
+              }
+            },
+            {
+              "name": {
+                "value": "mi perro come pasto"
+              }
+            },
+            {
+              "name": {
+                "value": "el sol se va a apagar algún día"
+              }
+            },
+            {
+              "name": {
+                "value": "los humanos venimos de los monos"
+              }
+            },
+            {
+              "name": {
+                "value": "la tierra es plana"
+              }
+            },
+            {
+              "name": {
+                "value": "los tiburones duermen"
+              }
+            },
+            {
+              "name": {
+                "value": "hay oro en el espacio"
+              }
+            },
+            {
+              "name": {
+                "value": "los pájaros saben volar desde que nacen"
+              }
+            },
+            {
+              "name": {
+                "value": "el tiempo es relativo"
+              }
+            },
+            {
+              "name": {
+                "value": "la música ayuda a estudiar"
+              }
+            },
+            {
+              "name": {
+                "value": "voy a viajar a europa en verano"
+              }
+            },
+            {
+              "name": {
+                "value": "qué hago si se me quema el arroz"
+              }
+            },
+            {
+              "name": {
+                "value": "una receta fácil con pollo"
+              }
+            },
+            {
+              "name": {
+                "value": "un chiste corto"
+              }
+            },
+            {
+              "name": {
+                "value": "un poema sobre el mar"
+              }
+            },
+            {
+              "name": {
+                "value": "una historia para dormir a mi hija"
+              }
+            },
+            {
+              "name": {
+                "value": "el número pi nunca termina"
+              }
+            },
+            {
+              "name": {
+                "value": "los peces toman agua"
+              }
+            },
+            {
+              "name": {
+                "value": "las abejas están desapareciendo"
+              }
+            },
+            {
+              "name": {
+                "value": "la vitamina c sirve para el resfrío"
+              }
+            },
+            {
+              "name": {
+                "value": "los volcanes de chile"
+              }
+            },
+            {
+              "name": {
+                "value": "el terremoto más grande de la historia"
+              }
+            },
+            {
+              "name": {
+                "value": "la cordillera de los andes"
+              }
+            },
+            {
+              "name": {
+                "value": "el desierto de atacama"
+              }
+            },
+            {
+              "name": {
+                "value": "la isla de pascua"
+              }
+            },
+            {
+              "name": {
+                "value": "los mapuches"
+              }
+            },
+            {
+              "name": {
+                "value": "la guerra del pacífico"
+              }
+            },
+            {
+              "name": {
+                "value": "pablo neruda"
+              }
+            },
+            {
+              "name": {
+                "value": "gabriela mistral"
+              }
+            },
+            {
+              "name": {
+                "value": "el big bang"
+              }
+            },
+            {
+              "name": {
+                "value": "la teoría de la relatividad"
+              }
+            },
+            {
+              "name": {
+                "value": "los agujeros negros se tragan la luz"
+              }
+            },
+            {
+              "name": {
+                "value": "cómo se hace el pan"
+              }
+            },
+            {
+              "name": {
+                "value": "por qué el cielo es azul"
+              }
+            },
+            {
+              "name": {
+                "value": "quién ganó el mundial de mil novecientos sesenta y dos"
+              }
+            },
+            {
+              "name": {
+                "value": "cuántos años vive una tortuga"
+              }
+            },
+            {
+              "name": {
+                "value": "cuántos huesos tiene el cuerpo humano"
+              }
+            },
+            {
+              "name": {
+                "value": "el corazón late solo"
+              }
+            },
+            {
+              "name": {
+                "value": "dormir poco hace daño"
+              }
+            },
+            {
+              "name": {
+                "value": "el estrés me quita el sueño"
+              }
+            },
+            {
+              "name": {
+                "value": "es bueno correr todos los días"
+              }
+            },
+            {
+              "name": {
+                "value": "cuántas calorías tiene una palta"
+              }
+            },
+            {
+              "name": {
+                "value": "el limón quema la grasa"
+              }
+            },
+            {
+              "name": {
+                "value": "las vacunas son seguras"
+              }
+            },
+            {
+              "name": {
+                "value": "el cerebro usa solo el diez por ciento"
+              }
+            },
+            {
+              "name": {
+                "value": "los sueños tienen significado"
+              }
+            },
+            {
+              "name": {
+                "value": "soñé que se me caían los dientes"
+              }
+            },
+            {
+              "name": {
+                "value": "mi jefe me tiene aburrido"
+              }
+            },
+            {
+              "name": {
+                "value": "quiero cambiarme de trabajo"
+              }
+            },
+            {
+              "name": {
+                "value": "cómo le pido un aumento a mi jefe"
+              }
+            },
+            {
+              "name": {
+                "value": "mi pareja está enojada conmigo"
+              }
+            },
+            {
+              "name": {
+                "value": "qué le regalo a mi mamá"
+              }
+            },
+            {
+              "name": {
+                "value": "el cumpleaños de mi papá es el sábado"
+              }
+            },
+            {
+              "name": {
+                "value": "ayúdame con la tarea de matemáticas"
+              }
+            },
+            {
+              "name": {
+                "value": "cuánto es quince por treinta y dos"
+              }
+            },
+            {
+              "name": {
+                "value": "la raíz cuadrada de ciento cuarenta y cuatro"
+              }
+            },
+            {
+              "name": {
+                "value": "el doce por ciento de cuarenta mil"
+              }
+            },
+            {
+              "name": {
+                "value": "convierte cien dólares a pesos"
+              }
+            },
+            {
+              "name": {
+                "value": "cuántos kilómetros hay de santiago a valparaíso"
+              }
+            },
+            {
+              "name": {
+                "value": "traduce buenos días al inglés"
+              }
+            },
+            {
+              "name": {
+                "value": "cómo se dice gracias en japonés"
+              }
+            },
+            {
+              "name": {
+                "value": "la palabra más larga del español"
+              }
+            },
+            {
+              "name": {
+                "value": "el idioma más difícil del mundo"
+              }
+            },
+            {
+              "name": {
+                "value": "los romanos"
+              }
+            },
+            {
+              "name": {
+                "value": "los egipcios construyeron las pirámides"
+              }
+            },
+            {
+              "name": {
+                "value": "cristóbal colón llegó a américa"
+              }
+            },
+            {
+              "name": {
+                "value": "la revolución francesa"
+              }
+            },
+            {
+              "name": {
+                "value": "la segunda guerra mundial"
+              }
+            },
+            {
+              "name": {
+                "value": "el hombre llegó a la luna"
+              }
+            },
+            {
+              "name": {
+                "value": "marte tiene agua"
+              }
+            },
+            {
+              "name": {
+                "value": "júpiter es el planeta más grande"
+              }
+            },
+            {
+              "name": {
+                "value": "saturno tiene anillos"
+              }
+            },
+            {
+              "name": {
+                "value": "plutón ya no es planeta"
+              }
+            },
+            {
+              "name": {
+                "value": "las estrellas que vemos ya murieron"
+              }
+            },
+            {
+              "name": {
+                "value": "la velocidad de la luz"
+              }
+            },
+            {
+              "name": {
+                "value": "se puede viajar en el tiempo"
+              }
+            },
+            {
+              "name": {
+                "value": "los extraterrestres existen"
+              }
+            },
+            {
+              "name": {
+                "value": "las pirámides las hicieron extraterrestres"
+              }
+            },
+            {
+              "name": {
+                "value": "el triángulo de las bermudas"
+              }
+            },
+            {
+              "name": {
+                "value": "el monstruo del lago ness"
+              }
+            },
+            {
+              "name": {
+                "value": "los fantasmas existen"
+              }
+            },
+            {
+              "name": {
+                "value": "el horóscopo funciona"
+              }
+            },
+            {
+              "name": {
+                "value": "soy de escorpión"
+              }
+            },
+            {
+              "name": {
+                "value": "qué película me recomiendas"
+              }
+            },
+            {
+              "name": {
+                "value": "una serie buena para ver el fin de semana"
+              }
+            },
+            {
+              "name": {
+                "value": "un libro para el verano"
+              }
+            },
+            {
+              "name": {
+                "value": "la mejor canción de los beatles"
+              }
+            },
+            {
+              "name": {
+                "value": "quién canta esa canción"
+              }
+            },
+            {
+              "name": {
+                "value": "los rolling stones"
+              }
+            },
+            {
+              "name": {
+                "value": "la ópera"
+              }
+            },
+            {
+              "name": {
+                "value": "el tango nació en argentina"
+              }
+            },
+            {
+              "name": {
+                "value": "la cueca es el baile nacional"
+              }
+            },
+            {
+              "name": {
+                "value": "el fútbol se inventó en inglaterra"
+              }
+            },
+            {
+              "name": {
+                "value": "messi o cristiano"
+              }
+            },
+            {
+              "name": {
+                "value": "colo colo"
+              }
+            },
+            {
+              "name": {
+                "value": "la selección chilena"
+              }
+            },
+            {
+              "name": {
+                "value": "las olimpiadas"
+              }
+            },
+            {
+              "name": {
+                "value": "el ajedrez"
+              }
+            },
+            {
+              "name": {
+                "value": "el sudoku"
+              }
+            },
+            {
+              "name": {
+                "value": "un acertijo"
+              }
+            },
+            {
+              "name": {
+                "value": "adivinanza"
+              }
+            },
+            {
+              "name": {
+                "value": "dame un consejo"
+              }
+            },
+            {
+              "name": {
+                "value": "estoy aburrido"
+              }
+            },
+            {
+              "name": {
+                "value": "no puedo dormir"
+              }
+            },
+            {
+              "name": {
+                "value": "tengo hambre"
+              }
+            },
+            {
+              "name": {
+                "value": "qué cocino hoy"
+              }
+            },
+            {
+              "name": {
+                "value": "lo que sobró del almuerzo"
+              }
+            },
+            {
+              "name": {
+                "value": "mi planta tiene las hojas amarillas"
+              }
+            },
+            {
+              "name": {
+                "value": "cada cuánto riego un cactus"
+              }
+            },
+            {
+              "name": {
+                "value": "mi auto hace un ruido raro"
+              }
+            },
+            {
+              "name": {
+                "value": "cambiar una rueda"
+              }
+            },
+            {
+              "name": {
+                "value": "el precio de la bencina"
+              }
+            },
+            {
+              "name": {
+                "value": "ahorrar plata"
+              }
+            },
+            {
+              "name": {
+                "value": "invertir en una casa"
+              }
+            },
+            {
+              "name": {
+                "value": "el sueldo mínimo"
+              }
+            },
+            {
+              "name": {
+                "value": "pagar menos impuestos"
+              }
+            },
+            {
+              "name": {
+                "value": "el computador está lento"
+              }
+            },
+            {
+              "name": {
+                "value": "mi celular se descarga rápido"
+              }
+            },
+            {
+              "name": {
+                "value": "borré una foto sin querer"
+              }
+            },
+            {
+              "name": {
+                "value": "contraseña segura"
+              }
+            },
+            {
+              "name": {
+                "value": "internet"
+              }
+            },
+            {
+              "name": {
+                "value": "las redes sociales hacen mal"
+              }
+            },
+            {
+              "name": {
+                "value": "los niños y las pantallas"
+              }
+            },
+            {
+              "name": {
+                "value": "cuántas horas debe dormir un bebé"
+              }
+            },
+            {
+              "name": {
+                "value": "mi bebé llora mucho de noche"
+              }
+            },
+            {
+              "name": {
+                "value": "la leche materna"
+              }
+            },
+            {
+              "name": {
+                "value": "los dientes de leche"
+              }
+            },
+            {
+              "name": {
+                "value": "la adolescencia"
+              }
+            },
+            {
+              "name": {
+                "value": "la menopausia"
+              }
+            },
+            {
+              "name": {
+                "value": "la tercera edad"
+              }
+            },
+            {
+              "name": {
+                "value": "mi abuelo tiene noventa años"
+              }
+            },
+            {
+              "name": {
+                "value": "nosotros"
+              }
+            },
+            {
+              "name": {
+                "value": "ellos dicen que va a llover"
+              }
+            },
+            {
+              "name": {
+                "value": "ustedes saben algo de historia"
+              }
+            },
+            {
+              "name": {
+                "value": "alguien me puede explicar esto"
+              }
+            },
+            {
+              "name": {
+                "value": "todo el mundo dice que el ajo es bueno"
+              }
+            },
+            {
+              "name": {
+                "value": "mi vecino tiene un perro que ladra toda la noche"
+              }
+            },
+            {
+              "name": {
+                "value": "anoche vi una luz rara en el cielo"
+              }
+            },
+            {
+              "name": {
+                "value": "ayer comí mariscos y me cayeron mal"
+              }
+            },
+            {
+              "name": {
+                "value": "la semana pasada me picó una araña"
+              }
+            },
+            {
+              "name": {
+                "value": "el otro día leí que el chocolate es sano"
+              }
+            },
+            {
+              "name": {
+                "value": "en la tele dijeron que viene un frente frío"
+              }
+            },
+            {
+              "name": {
+                "value": "leí que los pulpos tienen tres corazones"
+              }
+            },
+            {
+              "name": {
+                "value": "un amigo me dijo que los murciélagos son ciegos"
+              }
+            },
+            {
+              "name": {
+                "value": "en mi casa siempre discutimos sobre esto"
+              }
+            },
+            {
+              "name": {
+                "value": "mi hija pregunta por qué la luna nos sigue"
+              }
+            },
+            {
+              "name": {
+                "value": "mi hijo quiere saber de dónde vienen los bebés"
+              }
+            },
+            {
+              "name": {
+                "value": "hace cuánto existen los humanos"
+              }
+            },
+            {
+              "name": {
+                "value": "hace cuántos años se extinguieron los dinosaurios"
+              }
+            },
+            {
+              "name": {
+                "value": "antes la gente era más baja"
+              }
+            },
+            {
+              "name": {
+                "value": "en el futuro habrá autos voladores"
+              }
+            },
+            {
+              "name": {
+                "value": "en cien años"
+              }
+            },
+            {
+              "name": {
+                "value": "el año dos mil cincuenta"
+              }
+            },
+            {
+              "name": {
+                "value": "la próxima glaciación"
+              }
+            },
+            {
+              "name": {
+                "value": "el cambio climático"
+              }
+            },
+            {
+              "name": {
+                "value": "el calentamiento global es real"
+              }
+            },
+            {
+              "name": {
+                "value": "el reciclaje sirve de algo"
+              }
+            },
+            {
+              "name": {
+                "value": "el plástico en el océano"
+              }
+            },
+            {
+              "name": {
+                "value": "energía solar en la casa"
+              }
+            },
+            {
+              "name": {
+                "value": "paneles solares"
+              }
+            },
+            {
+              "name": {
+                "value": "autos eléctricos"
+              }
+            },
+            {
+              "name": {
+                "value": "el litio"
+              }
+            },
+            {
+              "name": {
+                "value": "el cobre"
+              }
+            },
+            {
+              "name": {
+                "value": "la economía de chile"
+              }
+            },
+            {
+              "name": {
+                "value": "la inflación"
+              }
+            },
+            {
+              "name": {
+                "value": "el dólar va a subir"
+              }
+            },
+            {
+              "name": {
+                "value": "la bolsa"
+              }
+            },
+            {
+              "name": {
+                "value": "bitcoin"
+              }
+            },
+            {
+              "name": {
+                "value": "qué opinas de esto"
+              }
+            },
+            {
+              "name": {
+                "value": "tú qué piensas"
+              }
+            },
+            {
+              "name": {
+                "value": "eres inteligente"
+              }
+            },
+            {
+              "name": {
+                "value": "cómo te llamas"
+              }
+            },
+            {
+              "name": {
+                "value": "quién te creó"
+              }
+            },
+            {
+              "name": {
+                "value": "puedes recordar lo que te digo"
+              }
+            },
+            {
+              "name": {
+                "value": "cuéntame algo interesante"
+              }
+            },
+            {
+              "name": {
+                "value": "sorpréndeme"
+              }
+            },
+            {
+              "name": {
+                "value": "un dato curioso"
+              }
+            },
+            {
+              "name": {
+                "value": "algo que no sepa"
+              }
+            },
+            {
+              "name": {
+                "value": "la mejor forma de aprender inglés"
+              }
+            },
+            {
+              "name": {
+                "value": "un truco de memoria"
+              }
+            },
+            {
+              "name": {
+                "value": "estudiar para una prueba"
+              }
+            },
+            {
+              "name": {
+                "value": "la prueba de admisión a la universidad"
+              }
+            },
+            {
+              "name": {
+                "value": "qué carrera estudio"
+              }
+            },
+            {
+              "name": {
+                "value": "medicina o ingeniería"
+              }
+            },
+            {
+              "name": {
+                "value": "ser feliz"
+              }
+            },
+            {
+              "name": {
+                "value": "el sentido de la vida"
+              }
+            },
+            {
+              "name": {
+                "value": "la muerte"
+              }
+            },
+            {
+              "name": {
+                "value": "dios existe"
+              }
+            },
+            {
+              "name": {
+                "value": "las religiones del mundo"
+              }
+            },
+            {
+              "name": {
+                "value": "la filosofía"
+              }
+            },
+            {
+              "name": {
+                "value": "sócrates"
+              }
+            },
+            {
+              "name": {
+                "value": "el amor"
+              }
+            },
+            {
+              "name": {
+                "value": "la amistad"
+              }
+            },
+            {
+              "name": {
+                "value": "la soledad"
+              }
+            },
+            {
+              "name": {
+                "value": "la ansiedad"
+              }
+            },
+            {
+              "name": {
+                "value": "respirar para calmarse"
+              }
+            },
+            {
+              "name": {
+                "value": "meditar"
+              }
+            },
+            {
+              "name": {
+                "value": "yoga"
+              }
+            },
+            {
+              "name": {
+                "value": "bajar de peso"
+              }
+            },
+            {
+              "name": {
+                "value": "hacer abdominales"
+              }
+            },
+            {
+              "name": {
+                "value": "caminar diez mil pasos"
+              }
+            },
+            {
+              "name": {
+                "value": "el ayuno intermitente"
+              }
+            },
+            {
+              "name": {
+                "value": "la dieta keto"
+              }
+            },
+            {
+              "name": {
+                "value": "el gluten"
+              }
+            },
+            {
+              "name": {
+                "value": "la lactosa"
+              }
+            },
+            {
+              "name": {
+                "value": "el azúcar"
+              }
+            },
+            {
+              "name": {
+                "value": "la sal"
+              }
+            },
+            {
+              "name": {
+                "value": "los huevos suben el colesterol"
+              }
+            },
+            {
+              "name": {
+                "value": "la carne roja"
+              }
+            },
+            {
+              "name": {
+                "value": "ser vegetariano"
+              }
+            },
+            {
+              "name": {
+                "value": "los perros pueden comer uva"
+              }
+            },
+            {
+              "name": {
+                "value": "mi gato vomita"
+              }
+            },
+            {
+              "name": {
+                "value": "cada cuánto baño a mi perro"
+              }
+            },
+            {
+              "name": {
+                "value": "el perro más inteligente"
+              }
+            },
+            {
+              "name": {
+                "value": "los caballos duermen de pie"
+              }
+            },
+            {
+              "name": {
+                "value": "las jirafas"
+              }
+            },
+            {
+              "name": {
+                "value": "los elefantes nunca olvidan"
+              }
+            },
+            {
+              "name": {
+                "value": "el animal más rápido del mundo"
+              }
+            },
+            {
+              "name": {
+                "value": "el animal más venenoso"
+              }
+            },
+            {
+              "name": {
+                "value": "las arañas de rincón"
+              }
+            },
+            {
+              "name": {
+                "value": "el pudú"
+              }
+            },
+            {
+              "name": {
+                "value": "el cóndor"
+              }
+            },
+            {
+              "name": {
+                "value": "el huemul"
+              }
+            }
+          ]
+        }
+      ],
+      "invocationName": "asistente chat"
+    }
+  }
+}

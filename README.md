@@ -1,194 +1,303 @@
-# Assistente Chat — Alexa + Claude
+# Alexa con Claude
 
-Skill Alexa (pt-BR) que envia o que você fala para o [Claude](https://www.anthropic.com/claude) e lê a resposta em voz alta.
+Hazle preguntas a **Claude** (la IA de Anthropic) por voz desde tu **Amazon Echo**, en **español**, sin tener un computador encendido en tu casa.
 
 ```
-Alexa, pergunte ao assistente chat o que é um buraco negro
-Alexa, pergunte ao assistente chat (abre a skill e espera a pergunta)
+Tú:     "Alexa, claudia"
+Alexa:  "Hola, soy Francisca. ¿Qué quieres saber?"
+Tú:     "¿Es verdad que los pulpos tienen tres corazones?"
+Alexa:  "Es cierto. Los pulpos tienen tres corazones: dos branquiales, que bombean la sangre a través de las branquias, y uno sistémico…"
 ```
 
-Cada pergunta é respondida e a skill fecha em seguida, como os comandos nativos da Alexa ("ligar a TV", "tocar no Spotify").
-
-## Arquitetura
-
-![Arquitetura da skill Assistente Chat](screenshot/arquitetura.png)
-
-Fonte editável: [`screenshot/arquitetura.svg`](screenshot/arquitetura.svg).
-
-## Estrutura
-
-| Caminho | O que é |
-|---|---|
-| `skill.json` | Manifesto da skill (nome, locale, endpoints do Lambda hospedado) |
-| `interactionModels/custom/pt-BR.json` | Modelo de interação: invocação `assistente chat` e o `ChatIntent` |
-| `lambda/lambda_function.py` | Código da skill (ASK SDK + Anthropic SDK) |
-| `lambda/requirements.txt` | Dependências Python (`ask-sdk-core`, `anthropic`, `boto3`) |
-| `lambda/anthropic_key.txt` | **Sua chave do Claude — não vem no repositório** (está no `.gitignore`) |
-| `scripts/build-zip.ps1` | Gera `dist/assistente-chat-lambda.zip` para o botão **Import Code** do console |
+> Proyecto personal y no oficial. No está afiliado con Amazon ni con Anthropic.
+> Es un fork de [Bravodin/claude-skill-alexa](https://github.com/Bravodin/claude-skill-alexa), que funciona en portugués y usa Alexa-hosted. Esta versión está en español, usa una función **AWS Lambda propia** y agrega el modo de pregunta libre. Todo el crédito de la idea original es de su autor.
 
 ---
 
-## 1. Criar a skill no console da Alexa
+## Índice
 
-1. Acesse o [Alexa Developer Console](https://developer.amazon.com/alexa/console/ask) com a mesma conta Amazon do seu Echo.
-2. Clique em **Create Skill**.
-3. Preencha:
-   - **Skill name:** `Assistente Chat`
-   - **Primary locale:** `Portuguese (BR)`
-   - **Type of experience:** Other → **Custom**
-   - **Hosting services:** **Alexa-hosted (Python)**
-   - **Hosting region:** a que preferir (ex.: US East)
-4. Em **Templates**, escolha **Start from Scratch** e clique em **Create Skill**. A criação leva cerca de 1 minuto.
+1. [Cómo funciona](#1-cómo-funciona)
+2. [Qué necesitas y cuánto cuesta](#2-qué-necesitas-y-cuánto-cuesta)
+3. [Paso a paso](#3-paso-a-paso)
+   - [A. Cuenta de Anthropic y clave de API](#a-cuenta-de-anthropic-y-clave-de-api)
+   - [B. Cuenta de AWS y presupuesto de gasto cero](#b-cuenta-de-aws-y-presupuesto-de-gasto-cero)
+   - [C. Crear la skill de Alexa](#c-crear-la-skill-de-alexa)
+   - [D. Crear la función AWS Lambda](#d-crear-la-función-aws-lambda)
+   - [E. Conectar la skill con la Lambda](#e-conectar-la-skill-con-la-lambda)
+   - [F. Probar en la consola de Alexa](#f-probar-en-la-consola-de-alexa)
+   - [G. Probar en tu Echo](#g-probar-en-tu-echo)
+   - [H. Rutina para llamarla más corto ("Alexa, claudia")](#h-rutina-para-llamarla-más-corto-alexa-claudia)
+4. [Cómo usarla](#4-cómo-usarla)
+5. [Personalizar](#5-personalizar)
+6. [Problemas comunes](#6-problemas-comunes)
+7. [Seguridad](#7-seguridad)
+8. [Estructura del repositorio](#8-estructura-del-repositorio)
+9. [Para desarrolladores](#9-para-desarrolladores)
 
-## 2. Baixar o código-fonte
+---
 
-Escolha uma das opções:
+## 1. Cómo funciona
 
-- **Pelo console:** na aba **Code**, clique em **Download Skill** para baixar um `.zip` com `skill.json`, `interactionModels/` e `lambda/`.
-- **Pelo ASK CLI:**
-  ```bash
-  npm install -g ask-cli
-  ask configure
-  ask init --hosted-skill-id <ID-da-skill>   # o ID aparece em "Copy Skill ID" na lista de skills
-  ```
-- **Deste repositório:**
-  ```bash
-  git clone https://github.com/Bravodin/claude-skill-alexa.git
-  ```
-  Neste caso, use o código daqui no lugar do template gerado no passo 1.
+```
+ Tu voz ──► Echo ──► Alexa (Amazon) ──► Tu skill "Asistente Chat"
+                                              │
+                                              ▼
+                                   Tu función AWS Lambda (Python)
+                                              │  usa tu clave de API
+                                              ▼
+                                   API de Claude (Anthropic) ──► respuesta
+                                              │
+ Tu oído ◄── Echo ◄── Alexa ◄─────────────────┘
+```
 
-> **Importante:** o repositório **não traz a chave do Claude**. Depois de clonar, você precisa criar o arquivo `lambda/anthropic_key.txt` com a sua própria chave (passos 3 e 4). Sem ele, a Alexa responde *"A chave da API do Claude não está configurada corretamente."*
+- **Skill de Alexa:** define cómo se llama ("asistente chat") y qué frases entiende.
+- **AWS Lambda:** el código de este repositorio. Recibe la pregunta, se la envía a Claude y devuelve la respuesta para que Alexa la lea en voz alta.
+- **Claude Haiku** (`claude-haiku-5-5`): el modelo más rápido y barato. Es importante porque Alexa solo espera unos **8 segundos** la respuesta.
 
-## 3. Obter a chave da API do Claude
+**¿Por qué AWS Lambda y no Alexa-hosted?** Desde diciembre de 2026 Amazon ya no deja crear skills *Alexa-hosted*, así que el código tiene que vivir en una Lambda de tu propia cuenta de AWS. Para uso personal, AWS la cubre en su capa gratuita.
 
-1. Acesse o [Claude Console](https://console.anthropic.com/) e faça login.
-2. Em **Billing**, adicione créditos. A API é paga por uso, separada da assinatura do Claude.ai.
-3. Em **API Keys**, clique em **Create Key** e copie a chave (`sk-ant-...`). Ela só é mostrada uma vez.
+---
 
-> Nunca faça commit da chave. O arquivo `lambda/anthropic_key.txt` já está no `.gitignore`.
+## 2. Qué necesitas y cuánto cuesta
 
-## 4. Integrar com o Claude (subir o código)
-
-### Modelo de interação
-1. No console da Alexa, aba **Build** → **Interaction Model** → **JSON Editor**.
-2. Cole o conteúdo de `interactionModels/custom/pt-BR.json`.
-3. Clique em **Save** e depois em **Build skill**.
-
-### Código do Lambda — opção A: Import Code (recomendado)
-
-Envia o código direto do seu PC, já com a chave.
-
-1. Crie o arquivo `lambda/anthropic_key.txt` no seu PC e cole **só a chave**, sem aspas e sem espaços.
-2. No terminal do VS Code (PowerShell), na pasta do projeto, gere o zip:
-   ```powershell
-   .\scripts\build-zip.ps1
-   ```
-   Isso cria `dist/assistente-chat-lambda.zip` com uma pasta `lambda/` na raiz, contendo `lambda_function.py`, `utils.py`, `requirements.txt` e `anthropic_key.txt`. O Import Code exige essa pasta `lambda/` na raiz do zip.
-3. No console da Alexa, aba **Code** → **Import Code** → escolha `dist/assistente-chat-lambda.zip`.
-4. Confira se os 4 arquivos apareceram dentro da pasta `lambda`.
-5. Clique em **Deploy**. O primeiro deploy instala o pacote `anthropic` e leva um pouco mais.
-
-Repita os passos 2 a 5 sempre que alterar o código.
-
-> Se o PowerShell bloquear o script ("execution of scripts is disabled"), rode `powershell -ExecutionPolicy Bypass -File .\scripts\build-zip.ps1`.
-
-### Código do Lambda — opção B: manual pelo editor do console
-
-1. Aba **Code**.
-2. Substitua `lambda/lambda_function.py` e `lambda/requirements.txt` pelos deste repositório.
-3. Clique com o botão direito na pasta `lambda` → **Create File** → `lambda/anthropic_key.txt`.
-4. Cole **só a chave** no arquivo, sem aspas e sem espaços.
-5. Clique em **Save** e depois em **Deploy**.
-
-> O **Import Code** envia só o código. O modelo de interação (`pt-BR.json`) continua indo pelo **Build → JSON Editor**, e só precisa ser colado de novo quando você mudar as frases ou o nome de invocação.
-
-> O código também aceita a chave pela variável de ambiente `ANTHROPIC_API_KEY`, mas skills Alexa-hosted não permitem configurar variáveis de ambiente. Por isso usamos o arquivo.
-
-### A chave fica exposta?
-
-Não. O código de uma skill Alexa-hosted fica num repositório **privado** da Amazon.
-
-| Consegue ver o código (e a chave)? | |
-|---|---|
-| Você, na sua conta de desenvolvedor | Sim |
-| Colaboradores que você adicionar à skill no console | Sim |
-| Quem usa a skill pelo Echo ou pelo app da Alexa | **Não**, só recebe as respostas |
-| Revisores da Amazon na certificação | **Não**, eles testam a skill, não leem o código |
-
-Cuidados:
-- A chave não vai para o GitHub: `lambda/anthropic_key.txt` e `dist/` estão no `.gitignore`.
-- **Não compartilhe o `dist/assistente-chat-lambda.zip`**, porque ele contém a chave.
-- Se a chave vazar, apague-a no Claude Console (**API Keys**) e crie outra.
-
-## 5. Testar
-
-1. Aba **Test** → mude de *Off* para **Development** e o idioma ao lado para **Portuguese (BR)**.
-2. Digite ou fale:
-   - `pergunte ao assistente chat qual a capital da Austrália`
-   - `pergunte ao assistente chat` → depois `me explica como funciona um arco-íris` (responde e fecha)
-3. Com a skill em *Development*, ela já funciona em qualquer Echo logado na mesma conta Amazon.
-
-### Como fazer perguntas
-
-A pergunta precisa começar com uma das frases do `ChatIntent`, por exemplo: *me diga, me explica, me conta, quero saber, o que é, qual, quem, quando, onde, como, por que, quanto*. Para aceitar outras formas, acrescente amostras em `interactionModels/custom/pt-BR.json`.
-
-## Configuração
-
-No topo de `lambda/lambda_function.py`:
-
-| Constante | Padrão | Para quê |
+| Qué | Para qué | Costo |
 |---|---|---|
-| `MODEL` | `claude-haiku-5-5` | Modelo usado. Rápido e barato, bom para voz. Veja [Custos](#custos-e-billing) antes de trocar. |
-| `CLAUDE_TIMEOUT_SECONDS` | `7.0` | A Alexa espera cerca de 8s pela resposta. |
-| `MAX_TURNS` | `6` | Trocas guardadas na sessão antes de recomeçar a conversa. |
-| `SYSTEM_PROMPT` | — | Personalidade e estilo das respostas (curtas, sem markdown). |
-| `ANSWER_PREFIX` | `"Assistente Chat disse o seguinte: "` | Frase falada antes de cada resposta do Claude, para diferenciar da busca da própria Alexa. Use `""` para desligar. |
+| Un **Amazon Echo** (o la app Alexa) | Hablarle | — |
+| Cuenta de **Amazon Developer** ([developer.amazon.com](https://developer.amazon.com/alexa/console/ask)) | Crear la skill | Gratis |
+| Cuenta de **AWS** ([aws.amazon.com](https://aws.amazon.com)) | Alojar el código (Lambda) | Gratis para uso personal (capa gratuita de Lambda: 1 millón de llamadas al mes). Pide tarjeta al registrarte |
+| Cuenta de **Anthropic** ([console.anthropic.com](https://console.anthropic.com)) | Usar Claude | Prepago. **5 USD** alcanzan para miles de preguntas con Haiku |
 
-## Custos e billing
+**Las cuentas pueden tener correos distintos.** La cuenta Amazon de tu Echo, la de AWS, la de developer y la de Anthropic no tienen que ser la misma. Lo único importante es que la **skill quede en la misma cuenta de Amazon que tu Echo**, o que tu Echo esté en esa cuenta, para poder probarla en modo desarrollo. Si usas la misma cuenta de Amazon para developer y para el Echo, todo funciona directo.
 
-A skill é paga com os **créditos da API** do [Claude Console](https://console.anthropic.com/), e não com a assinatura do Claude.ai.
+**Idioma del Echo:** la skill trae modelos para **Español (EE. UU.)** `es-US`, **Español (México)** `es-MX` y **Español (España)** `es-ES`. Revisa en la app Alexa → Dispositivos → tu Echo → Idioma cuál usa el tuyo, y crea la skill en **ese mismo idioma**. El autor de este fork lo usa en Chile con el Echo en *Español (Estados Unidos)*.
 
-| | Assinatura Claude.ai (Pro/Max) | Créditos da API (Console) |
+---
+
+## 3. Paso a paso
+
+Tiempo total: entre 45 y 60 minutos la primera vez. No necesitas saber programar.
+
+### A. Cuenta de Anthropic y clave de API
+
+1. Entra a [console.anthropic.com](https://console.anthropic.com) y crea una cuenta.
+2. **Billing → Add credits:** carga 5 USD. Recomendado: deja la **recarga automática apagada**, así nunca gastas más de lo que cargaste.
+3. **API keys → Create key.** Ponle un nombre, por ejemplo `alexa`.
+4. **Copia la clave y guárdala en un lugar seguro**, como un gestor de contraseñas. Anthropic la muestra **una sola vez**.
+
+> ⚠️ **Nunca compartas tu clave**: ni por chat, ni con una IA, ni en GitHub, ni en una captura de pantalla. Si alguna vez se ve en una foto o en una pantalla compartida, **bórrala y crea otra** (API keys → ⋯ → Delete).
+
+### B. Cuenta de AWS y presupuesto de gasto cero
+
+1. Crea la cuenta en [aws.amazon.com](https://aws.amazon.com) (*Create an AWS account*). Te pedirá correo, tarjeta y verificación por teléfono.
+   - Si te pregunta por un plan, el normal (de pago con capa gratuita) sirve.
+   - En el último paso, **plan de soporte**: elige **Basic support – Free**. Si no completas este paso, la consola de Lambda no carga y te manda a "Complete your account setup".
+2. **Presupuesto de gasto cero**, para que AWS te avise si algo cobra:
+   - Busca **Billing and Cost Management → Budgets → Create budget**.
+   - Elige la plantilla **Zero spend budget**, pon tu correo y créalo.
+   - AWS te manda un correo para **confirmar la suscripción a la alerta**: ábrelo y confírmala.
+3. **Seguridad de la cuenta:** AWS pide activar **MFA** (verificación en dos pasos) en el usuario raíz. Hazlo desde el menú de tu cuenta → *Security credentials* → *Assign MFA device*.
+
+### C. Crear la skill de Alexa
+
+1. Entra a la [Alexa Developer Console](https://developer.amazon.com/alexa/console/ask) con tu cuenta de Amazon. Si te lleva a una página de "Alexa+ for Builders" o de solicitud de acceso, **no la llenes**: busca el botón **Console**, que lleva a la consola clásica.
+2. **Create Skill** y llena así:
+   - **Skill name:** `Asistente Chat`
+   - **Primary locale:** el idioma de tu Echo, por ejemplo **Spanish (US)**.
+   - **Type of experience:** *Other*.
+   - **Model:** **Custom**.
+   - **Hosting services:** **Provision your own**. Es la única opción que va a funcionar.
+   - **Template:** *Start from Scratch*.
+3. Cuando se abra la skill, en el menú izquierdo entra a **Interaction Model → JSON Editor**.
+4. Arrastra el archivo de tu idioma desde la carpeta [`interactionModels/custom/`](interactionModels/custom/) de este repo, por ejemplo `es-US.json`, al recuadro **"Drag and drop a .json file"**.
+5. Haz clic en **Save** y luego en **Build skill** (arriba a la derecha). Espera a que diga *"Build Successful"*, que toma unos 30 a 60 segundos.
+6. Copia el **Skill ID**. Está en *Endpoint* o en la lista de skills, con forma `amzn1.ask.skill.xxxxxxxx-…`. Lo usarás en el paso D.
+
+> El modelo usa el nombre de invocación **"asistente chat"**. Si quieres otro, cámbialo en *Invocations → Skill Invocation Name*. Debe tener al menos dos palabras y estar en minúsculas.
+
+### D. Crear la función AWS Lambda
+
+1. Descarga **`asistente-chat-aws.zip`** desde la sección [**Releases**](../../releases/latest) de este repositorio. Ya trae el código y todas sus librerías. Si prefieres armarlo tú, mira [Para desarrolladores](#9-para-desarrolladores).
+2. En la consola de AWS, **arriba a la derecha elige la región "EE. UU. Este (Norte de Virginia) us-east-1"**. Es la recomendada para Alexa en América.
+3. Busca **Lambda → Crear función**:
+   - **Crear desde cero.**
+   - **Nombre:** `asistente-chat`
+   - **Tiempo de ejecución:** **Python 3.14**
+   - **Arquitectura:** **x86_64**. Tiene que ser esta, porque el zip está hecho para x86_64.
+   - **Crear función.**
+4. **Subir el código:** en la pestaña **Código**, abre **Cargar desde / Actualizar → Archivo .zip**, elige `asistente-chat-aws.zip` y guarda. Debe aparecer *"Se ha actualizado correctamente la función"*.
+5. **Memoria y tiempo:** en **Configuración → Configuración general → Editar**:
+   - **Memoria:** `1024` MB. Con más memoria la función arranca más rápido.
+   - **Tiempo de espera:** `0 min 10 s`.
+   - Guarda.
+6. **Tu clave de API:** en **Configuración → Variables de entorno → Editar → Agregar variable de entorno**:
+   - **Clave:** `ANTHROPIC_API_KEY`
+   - **Valor:** pega tu clave de Anthropic del paso A. Hazlo tú y no dejes que nadie vea la pantalla.
+   - Guarda.
+7. **Disparador de Alexa:** en el diagrama de arriba, **Agregar desencadenador**:
+   - Fuente: **Alexa** → **Alexa Skills Kit**.
+   - **Verificación del ID de la skill: Habilitar.** Pega el **Skill ID** del paso C.6. Así solo tu skill puede usar tu Lambda y tu clave.
+   - Agregar.
+8. Copia el **ARN de la función**, que aparece arriba a la derecha con forma `arn:aws:lambda:us-east-1:123456789012:function:asistente-chat`.
+
+### E. Conectar la skill con la Lambda
+
+1. Vuelve a la Alexa Developer Console, a tu skill → **Endpoint** en el menú izquierdo.
+2. Elige **AWS Lambda ARN**.
+3. En **Default Region** pega el ARN del paso D.8. Si el campo ya tenía texto, **bórralo entero antes** (Ctrl+A y Supr).
+4. **Save.**
+
+### F. Probar en la consola de Alexa
+
+1. Pestaña **Test** (arriba). Cambia *Skill testing is enabled in* de *Off* a **Development**.
+2. Revisa que el idioma, a la izquierda, sea el de tu skill, por ejemplo *Spanish (US)*.
+3. Escribe y presiona Enter:
+   - `pregúntale a asistente chat qué es un agujero negro` → debe contestar Claude.
+   - `abre asistente chat` → *"Hola, soy Francisca. ¿Qué quieres saber?"*. Luego escribe cualquier pregunta, por ejemplo `los pulpos tienen tres corazones`.
+
+Si funciona aquí, ya funciona en tu Echo. Si sale un error, revisa [Problemas comunes](#6-problemas-comunes).
+
+### G. Probar en tu Echo
+
+La skill en modo desarrollo aparece sola en los Echo de la **misma cuenta de Amazon** con la que la creaste, sin necesidad de publicarla. Di:
+
+> *"Alexa, pregúntale **a** asistente chat quién inventó el teléfono"*
+
+Usa "a" y no "al": *"pregúntale al asistente chat"* a veces no lo reconoce.
+
+### H. Rutina para llamarla más corto ("Alexa, claudia")
+
+Decir "pregúntale a asistente chat" es largo. Con una rutina basta con **"Alexa, claudia"**:
+
+1. App **Alexa** en el celular → **Más → Rutinas → +**.
+2. **Nombre de la rutina:** el que quieras, por ejemplo `claude`.
+3. **Cuando esto suceda → Voz →** escribe `claudia`. Alexa entiende "claudia" mucho mejor que "claude".
+4. **Agregar acción → Personalizado →** escribe `abre asistente chat`.
+5. **Escuchar a Alexa desde:** elige tu Echo, o "el dispositivo con el que hablas" si aparece.
+6. **Guardar.** Puede tardar uno o dos minutos en activarse.
+
+Ahora: *"Alexa, claudia"* → *"Hola, soy Francisca. ¿Qué quieres saber?"* → dices tu pregunta tal cual.
+
+---
+
+## 4. Cómo usarla
+
+| Forma | Ejemplo | Notas |
 |---|---|---|
-| Para que serve | Site, app e Claude Code com login da conta | Chamadas feitas com a chave `sk-ant-...` |
-| Usado por esta skill? | **Não** | **Sim** |
-| Cobrança | Mensal, fixa | Pré-paga, por token, em dólar |
+| **Rutina + pregunta libre** (la más cómoda) | *"Alexa, claudia"* … *"nosotros en el futuro seremos más jóvenes"* | Después de abrir la skill puedes decir **cualquier frase**, sin palabra especial al inicio. |
+| **Abrir la skill** | *"Alexa, abre asistente chat"* … tu pregunta | Igual que la rutina. |
+| **Una sola frase** | *"Alexa, pregúntale a asistente chat **dime** si los gatos ven colores"* | Aquí la pregunta **debe empezar** con una palabra gatillo. Si no, Alexa no se la pasa a la skill. |
 
-### Quanto custa cada pergunta
+**Palabras gatillo** para la forma de una sola frase: *dime, quiero saber, es verdad que, sabes, explícame, cuéntame, háblame de, qué, qué es, quién, cómo, por qué, para qué, cuándo, dónde, de dónde, cuál, cuánto, cuántos, escribe, recomiéndame, traduce, calcula…*
 
-São valores aproximados: o custo varia com o tamanho da resposta e com o histórico da conversa, que é reenviado a cada pergunta.
+**Tips:**
+- Después de cada respuesta la skill **se cierra**, como los comandos normales de Alexa. Para otra pregunta, vuelve a llamarla.
+- Habla **de corrido**. Si haces una pausa larga, Alexa cree que terminaste.
+- Si una respuesta no tiene sentido, probablemente Alexa transcribió mal. Repite la pregunta empezando con *"dime…"*.
+- Las respuestas son cortas, de 2 a 4 oraciones, porque se escuchan en voz alta.
+- Claude **no tiene internet ni sabe la fecha de hoy**: no sirve para noticias, clima ni resultados deportivos.
 
-| Modelo | Preço (entrada / saída por 1M tokens) | Por pergunta | Com ~US$2,70 (≈ R$15) |
-|---|---|---|---|
-| `claude-haiku-5-5` (padrão) | US$0,10 / US$0,50 | ~US$0,0005 | vários milhares de perguntas |
-| `claude-sonnet-5-5` | US$2 / US$10 | ~US$0,007 | ~400 perguntas |
-| `claude-opus-5-5` | US$4 / US$20 | ~US$0,01 a 0,02 | ~150 a 250 perguntas |
+### ¿Por qué existe la "palabra gatillo"?
 
-Modelos maiores também demoram mais e podem estourar o limite de ~8s da Alexa.
+Alexa no deja que una skill reciba texto 100 % libre. El tipo de casilla que captura frases largas (`AMAZON.SearchQuery`) obliga a que la frase empiece con una palabra fija. Por eso el modelo trae unas 23 intenciones (`ChatIntent`, `QueIntent`, `QuienIntent`…), una por cada palabra de inicio.
 
-### Acompanhar e limitar o gasto
+El **modo libre** usa un truco: la intención `LibreIntent` tiene una casilla de **tipo propio** (`TextoLibre`) con unas 240 frases de ejemplo muy variadas. Un tipo propio sí puede ir solo, sin palabra antes, y Alexa termina aceptando casi cualquier frase. Funciona después de abrir la skill.
 
-- **Usage** e **Billing** no Console mostram o consumo e o saldo.
-- Em **Settings → Limits**, defina um limite de gasto mensal para evitar surpresas.
-- Sem créditos, a API retorna erro e a Alexa diz *"Tive um problema ao falar com o Claude."*
+---
 
-## Problemas comuns
+## 5. Personalizar
 
-| A Alexa diz… | Causa provável |
+Todo se cambia en [`lambda/lambda_function.py`](lambda/lambda_function.py), al inicio del archivo:
+
+| Qué | Variable | Valor actual |
+|---|---|---|
+| Saludo al abrir | `GREETING` | `"Hola, soy Francisca. ¿Qué quieres saber?"` |
+| Texto antes de cada respuesta | `ANSWER_PREFIX` | `""` (ninguno). Ejemplo: `"Claude dice: "` |
+| Modelo | `MODEL` | `"claude-haiku-5-5"`. Modelos más grandes son más lentos y pueden pasarse de los 8 s de Alexa |
+| Estilo y largo de las respuestas | `SYSTEM_PROMPT` | Español neutro, de 2 a 4 oraciones, sin markdown |
+
+**Cómo aplicar un cambio:**
+1. Edita `lambda_function.py`.
+2. **Opción fácil:** en Lambda → pestaña **Código**, abre `lambda_function.py` en el editor web, haz el mismo cambio y presiona **Deploy**.
+3. **Opción zip:** reemplaza `lambda_function.py` dentro de `asistente-chat-aws.zip` (o arma uno nuevo, ver [Para desarrolladores](#9-para-desarrolladores)) y súbelo en **Actualizar → Archivo .zip**.
+
+**Cambiar las frases del modo libre:** edita los valores del tipo `TextoLibre` en `interactionModels/custom/<idioma>.json`, súbelo en el JSON Editor, y luego **Save** y **Build skill**. No le cambies el nombre al slot `texto`: Alexa no permite usar el mismo nombre de slot (`pregunta`) con dos tipos distintos.
+
+---
+
+## 6. Problemas comunes
+
+| Síntoma | Causa probable | Solución |
+|---|---|---|
+| Alexa responde con su búsqueda normal o dice *"No tengo claro cómo ayudarte con eso"* | La pregunta de una sola frase no empezaba con palabra gatillo, o la skill no estaba abierta | Empieza con *"dime…"*, o abre primero la skill o la rutina |
+| *"Alexa no reconoce asistente chat"* | Dijiste "al asistente chat", o el idioma de la skill no coincide con el del Echo | Di *"pregúntale **a** asistente chat"* y revisa el idioma (sección 2) |
+| *"La clave de Claude no está configurada correctamente"* | Falta la variable `ANTHROPIC_API_KEY`, está mal pegada o fue borrada | Revisa Lambda → Configuración → Variables de entorno |
+| *"Se acabaron los créditos de Claude…"* | Sin saldo en Anthropic | Recarga en console.anthropic.com → Billing |
+| *"Claude se demoró demasiado en responder"* | Claude tardó más que los ~8 s que espera Alexa | Repite la pregunta o hazla más corta. La primera pregunta del día es la más lenta porque la Lambda "despierta" |
+| *"Hubo un problema con la respuesta de la skill"* | La Lambda falló o el endpoint está mal | Revisa el ARN en *Endpoint*, el disparador de Alexa con el Skill ID correcto, y los registros en Lambda → Monitorear → Ver registros de CloudWatch |
+| La consola de Lambda manda a *"Complete your account setup"* | No terminaste el registro de AWS | Completa el paso del plan de soporte (Basic – Free) |
+| El Build de la skill falla | El JSON se editó mal | Vuelve a subir el `.json` original del repo |
+
+---
+
+## 7. Seguridad
+
+- La clave de API **solo** va en la variable de entorno `ANTHROPIC_API_KEY` de tu Lambda. **Nunca** en el código, en el zip ni en GitHub. Este repositorio **no contiene ninguna clave**.
+- El código **nunca escribe la clave en los registros**: si la clave viene mal formada, se descarta antes de usarla.
+- La **verificación del Skill ID** en el disparador impide que otra skill use tu Lambda y gaste tus créditos.
+- Recomendado: deja la **recarga automática apagada** en Anthropic y configura un **límite de gasto** (*Settings → Limits*), además del **presupuesto de gasto cero** en AWS.
+- Si tu clave aparece en una foto, una pantalla compartida o un chat, **bórrala y crea otra** de inmediato.
+
+---
+
+## 8. Estructura del repositorio
+
+| Ruta | Qué es |
 |---|---|
-| "A chave da API do Claude não está configurada corretamente." | `lambda/anthropic_key.txt` está faltando, vazio ou com a chave errada. |
-| "O Claude demorou demais para responder." | A resposta passou dos 7s. Faça uma pergunta mais curta. |
-| A Alexa diz que não entendeu e o **JSON Input** fica vazio | A requisição nem chegou à skill: confira o idioma do simulador (**Portuguese (BR)**) e se o **Build skill** terminou com o nome de invocação `assistente chat`. |
-| "Não entendi…" | A frase não bateu com nenhuma amostra do `ChatIntent`. Comece com "me diga", "o que é" etc. |
-| "Tive um problema ao falar com o Claude." | Erro da API (ex.: sem créditos). Veja os logs em **Code → CloudWatch Logs**. |
+| `lambda/lambda_function.py` | Código de la skill (ASK SDK para Python + SDK de Anthropic) |
+| `lambda/requirements.txt` | Versiones exactas de las librerías para Lambda Python 3.14 x86_64 |
+| `interactionModels/custom/es-US.json` | Modelo de voz para Español (EE. UU.) |
+| `interactionModels/custom/es-MX.json` | Modelo de voz para Español (México) |
+| `interactionModels/custom/es-ES.json` | Modelo de voz para Español (España) |
+| `skill.json` | Manifiesto de la skill (nombre, descripción y frases de ejemplo) |
+| `scripts/build-zip-aws.py` | Arma `dist/asistente-chat-aws.zip` con el código y sus librerías |
+| `tests/probar.py` | 39 pruebas sin red: simulan Alexa y la API de Claude |
 
-## Melhorias futuras (TODO)
+---
 
-- **Enviar por email o resumo da conversa** ("me manda por email o resumo"). Detalhes no `# TODO` em `lambda/lambda_function.py`:
-  - ferramenta `enviar_email` para o Claude;
-  - envio pelo Gmail com senha de app;
-  - histórico guardado no S3 para resumir sessões anteriores.
-- **Perguntar o consumo por voz** ("quanto eu gastei"). Detalhes no `# TODO` em `lambda/lambda_function.py`:
-  - somar os tokens de cada resposta e guardar o total no S3;
-  - novo intent que fala os tokens usados e o custo estimado;
-  - conta só o uso da skill. O saldo de créditos não tem API e só aparece no Claude Console.
+## 9. Para desarrolladores
+
+### Armar el zip tú mismo
+
+Necesitas **Python 3.14** y `pip`. Las librerías se descargan ya compiladas para Linux x86_64, así que sirve desde Windows, Mac o Linux:
+
+```bash
+python scripts/build-zip-aws.py
+# crea dist/asistente-chat-aws.zip (unos 8 MB)
+```
+
+### Correr las pruebas
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate    Mac/Linux: source .venv/bin/activate
+pip install -r lambda/requirements.txt
+python tests/probar.py lambda
+# RESULTADO: 39 de 39 pruebas correctas
+```
+
+Las pruebas bloquean la red y usan una clave falsa. Cubren las preguntas por cada intención y cada idioma, el modo libre, la limpieza de markdown y SSML, los errores de la API (clave inválida, sin créditos, saturación, timeout), el límite de 8 s de Alexa y que la clave nunca aparezca en los registros.
+
+### Detalles técnicos
+
+- **Límite de tiempo:** Alexa corta a los ~8 s. La llamada a Claude tiene un tope duro de 6,5 s, que se reduce si la Lambda viene de un arranque en frío, y no reintenta.
+- **Esfuerzo bajo:** se pide `output_config: {"effort": "low"}` para respuestas rápidas.
+- **Historial:** la conversación se guarda en los atributos de sesión, hasta 6 turnos.
+- **Prefijos:** Alexa entrega solo lo que capturó la casilla, sin la palabra de inicio. Por ejemplo, "quién inventó el teléfono" llega como "inventó el teléfono". El código vuelve a poner la palabra según la intención (`INTENT_PREFIXES`).
+
+---
+
+## Créditos
+
+- Idea y código base: [Bravodin/claude-skill-alexa](https://github.com/Bravodin/claude-skill-alexa) (portugués, Alexa-hosted).
+- Este fork: traducción y adaptación al español (es-US, es-MX y es-ES), migración a AWS Lambda propia, modo de pregunta libre, palabras gatillo en español, rutina, límites de tiempo, manejo de errores y pruebas.
+- Hecho con [Claude](https://www.anthropic.com/claude) y el [Alexa Skills Kit SDK para Python](https://github.com/alexa/alexa-skills-kit-sdk-for-python).

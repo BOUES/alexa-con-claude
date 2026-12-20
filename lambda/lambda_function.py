@@ -2,10 +2,14 @@
 
 # Alexa skill that forwards what the user says to Claude and speaks the answer back.
 # Built with the Alexa Skills Kit SDK for Python and the Anthropic Python SDK.
+import concurrent.futures
 import logging
 import os
 import re
+import time
 from xml.sax.saxutils import escape
+
+_MODULE_START = time.monotonic()
 
 import anthropic
 import ask_sdk_core.utils as ask_utils
@@ -23,52 +27,135 @@ logger.setLevel(logging.INFO)
 # Haiku: fast enough for Alexa's ~8s window and ~40x cheaper than Opus.
 MODEL = "claude-haiku-5-5"
 # Alexa waits ~8 seconds for a response, so keep the call short and never retry.
-CLAUDE_TIMEOUT_SECONDS = 7.0
+# This is a hard limit on the whole call, not just on each network read.
+CLAUDE_TIMEOUT_SECONDS = 6.5
+# The first question after a pause also pays for loading the code; never go below this.
+MIN_TIMEOUT_SECONDS = 3.0
 MAX_TOKENS = 1024
 # Conversation is kept in session attributes; start over once it gets this long
 # (Alexa caps the whole response payload at ~24 KB).
 MAX_TURNS = 6
 
 SYSTEM_PROMPT = (
-    "Você é o Assistente Chat, um assistente de voz rodando numa Alexa. "
-    "Responda sempre em português do Brasil, de forma curta e natural para ser falada em voz alta: "
-    "no máximo três ou quatro frases. Não use markdown, listas, emojis, links ou código. "
-    "Se a pergunta exigir uma resposta longa, dê um resumo. Não termine com perguntas para o usuário."
+    "Eres Asistente Chat, un asistente de voz que funciona en un parlante Alexa. "
+    "Responde siempre en español neutro, de forma breve y natural para ser escuchada en voz alta: "
+    "entre dos y cuatro oraciones. No uses markdown, listas, emojis, enlaces, código ni símbolos; "
+    "escribe con palabras las unidades y los signos. "
+    "Si la pregunta necesita una respuesta larga, da un resumen. No termines con preguntas para el usuario. "
+    "La pregunta viene de un reconocedor de voz: puede no tener tildes ni signos, o traer palabras mal "
+    "reconocidas. Interpreta lo más probable y responde directamente. "
+    "No tienes acceso a internet ni a la fecha u hora actual: si la respuesta depende de eso, dilo en pocas palabras."
 )
 
-# TODO: send a summary of the conversation by email ("me manda por email o resumo").
-#   - Give Claude an `enviar_email` tool so it detects the request and writes the summary itself.
-#   - Send via Gmail SMTP (smtplib) with an app password, kept in a gitignored file like the API key.
-#   - Recipient: fixed address in config (or Alexa Customer Profile API with alexa::profile:email:read).
-#   - History only lives in the session; persist it to S3 (included in Alexa-hosted) to summarize past sessions.
-#   - Summary + send must fit in Alexa's ~8s window; use a progressive response ("enviando...") if needed.
+# What Alexa says when the skill opens ("Alexa, abre asistente chat" or a routine). Change it freely.
+GREETING = "Hola, soy Francisca. ¿Qué quieres saber?"
+# Text spoken before every answer, e.g. "Claude dice: ". Empty = the answer starts directly.
+ANSWER_PREFIX = ""
+NO_KEY_MESSAGE = "La clave de Claude no está configurada correctamente. Revisa el paso de la clave en la guía."
+NO_CREDIT_MESSAGE = "No pude responder porque se acabaron los créditos de Claude o se alcanzó el límite de gasto."
 
-# TODO: answer "quanto eu gastei" by voice.
-#   - Add up response.usage (input/output tokens) per call and persist the totals in S3.
-#   - New intent that speaks total tokens and estimated cost (MODEL price table).
-#   - Only counts this skill's usage; credit balance has no API, it's only shown in the Claude Console.
-#   - Real org-wide usage/cost needs the Admin API (sk-ant-admin key, organization accounts only).
+# Amazon only hands over the words captured by the slot, without the words before it
+# ("quién inventó el teléfono" arrives as "inventó el teléfono"). Each intent therefore
+# says which words to put back in front of the question.
+INTENT_PREFIXES = {
+    "ChatIntent": "",
+    # Free text with no leading word, after opening the skill (custom slot type TextoLibre).
+    "LibreIntent": "",
+    "QueIntent": "qué",
+    "QueEsIntent": "qué es",
+    "CualIntent": "cuál",
+    "QuienIntent": "quién",
+    "CuandoIntent": "cuándo",
+    "DondeIntent": "dónde",
+    "DeDondeIntent": "de dónde",
+    "ComoIntent": "cómo",
+    "PorQueIntent": "por qué",
+    "ParaQueIntent": "para qué",
+    "EnQueIntent": "en qué",
+    "DeQueIntent": "de qué",
+    "AQueIntent": "a qué",
+    "CuantoIntent": "cuánto",
+    "CuantosIntent": "cuántos",
+    "EsVerdadIntent": "es verdad que",
+    "ExplicaIntent": "explícame",
+    "CuentaIntent": "cuéntame",
+    "EscribeIntent": "escribe",
+    "RecomiendaIntent": "recomiéndame",
+    "TraduceIntent": "traduce",
+    "CalculaIntent": "calcula",
+}
 
-ANSWER_PREFIX = "Assistente Chat disse o seguinte: "
 KEY_FILE = os.path.join(os.path.dirname(__file__), "anthropic_key.txt")
 
 
 def _load_api_key():
+    """Return the API key, or None if it is missing or is clearly not a key."""
     key = os.environ.get("ANTHROPIC_API_KEY")
-    if key:
-        return key.strip()
-    try:
-        with open(KEY_FILE, encoding="utf-8") as f:
-            return f.read().strip()
-    except FileNotFoundError:
+    if not key:
+        try:
+            # utf-8-sig: Windows Notepad may add an invisible mark at the start of the file.
+            with open(KEY_FILE, encoding="utf-8-sig") as f:
+                key = f.read()
+        except (OSError, UnicodeDecodeError):
+            return None
+    key = key.strip()
+    # A key with spaces or line breaks would make the HTTP library fail with an error that
+    # includes the key itself, so it is discarded here and never reaches the logs.
+    if not re.fullmatch(r"[!-~]{20,}", key):
         return None
+    return key
 
 
+API_KEY = _load_api_key()
 client = anthropic.Anthropic(
-    api_key=_load_api_key(),
+    api_key=API_KEY,
     timeout=CLAUDE_TIMEOUT_SECONDS,
     max_retries=0,
-)
+) if API_KEY else None
+
+# One thread per call, only to be able to stop waiting when Alexa's time runs out.
+_executor = concurrent.futures.ThreadPoolExecutor(max_workers=4)
+_startup_seconds = 0.0  # Set at the end of the file; charged to the first question only.
+
+
+class ClaudeTooSlow(Exception):
+    """Claude did not finish within the time Alexa allows."""
+
+
+def _call_claude(history):
+    """Call Claude with a hard time limit."""
+    global _startup_seconds
+    budget = max(MIN_TIMEOUT_SECONDS, CLAUDE_TIMEOUT_SECONDS - _startup_seconds)
+    _startup_seconds = 0.0
+
+    future = _executor.submit(
+        client.messages.create,
+        model=MODEL,
+        max_tokens=MAX_TOKENS,
+        system=SYSTEM_PROMPT,
+        messages=history,
+        timeout=budget,
+        # Sent as a raw body field so this works on any SDK version the runtime installs.
+        extra_body={"output_config": {"effort": "low"}},
+    )
+    try:
+        return future.result(timeout=budget)
+    except (concurrent.futures.TimeoutError, anthropic.APITimeoutError):
+        raise ClaudeTooSlow()
+
+
+def _is_out_of_credit(error):
+    """True if the API refused the call because of credits or the spending limit."""
+    if error.status_code == 402:
+        return True
+    body = error.body if isinstance(error.body, dict) else {}
+    detail = body.get("error") if isinstance(body.get("error"), dict) else body
+    details = detail.get("details") if isinstance(detail.get("details"), dict) else {}
+    if details.get("error_code") == "enforced_spend_limit_reached":
+        return True
+    message = str(detail.get("message", "")).lower()
+    return error.status_code in (400, 403, 429) and (
+        "credit balance" in message or "usage limit" in message or "spend limit" in message)
 
 
 def _to_speech(text):
@@ -81,24 +168,17 @@ def _to_speech(text):
 def ask_claude(handler_input, question):
     """Send the question (plus the session's history) to Claude and return the spoken answer."""
     session = handler_input.attributes_manager.session_attributes
-    history = session.get("history", [])
+    history = list(session.get("history", []))
     if len(history) >= MAX_TURNS * 2:
         history = []
 
     history.append({"role": "user", "content": question})
 
-    response = client.messages.create(
-        model=MODEL,
-        max_tokens=MAX_TOKENS,
-        system=SYSTEM_PROMPT,
-        messages=history,
-        # Sent as a raw body field so this works on any SDK version the runtime installs.
-        extra_body={"output_config": {"effort": "low"}},
-    )
+    response = _call_claude(history)
 
     if response.stop_reason == "refusal":
         session["history"] = history[:-1]
-        return "Desculpe, não posso ajudar com isso."
+        return "Lo siento, no puedo ayudar con eso."
 
     answer = " ".join(b.text for b in response.content if b.type == "text").strip()
 
@@ -111,7 +191,7 @@ def ask_claude(handler_input, question):
 
     answer = _to_speech(answer)
     if not answer:
-        return "Hmm, não consegui pensar em uma resposta."
+        return "No se me ocurrió una respuesta. Prueba a preguntarlo de otra forma."
     # Spoken prefix so it's clear the answer came from Claude, not Alexa's own search.
     return ANSWER_PREFIX + answer
 
@@ -125,7 +205,7 @@ class LaunchRequestHandler(AbstractRequestHandler):
 
     def handle(self, handler_input):
         # type: (HandlerInput) -> Response
-        speak_output = "Claudinho quer saber como te ajudar hoje."
+        speak_output = GREETING
 
         return (
             handler_input.response_builder
@@ -136,34 +216,47 @@ class LaunchRequestHandler(AbstractRequestHandler):
 
 
 class ChatIntentHandler(AbstractRequestHandler):
-    """Handler for free-form questions, forwarded to Claude."""
+    """Handler for free-form questions, forwarded to Claude. Covers every intent in INTENT_PREFIXES."""
     def can_handle(self, handler_input):
         # type: (HandlerInput) -> bool
-        return ask_utils.is_intent_name("ChatIntent")(handler_input)
+        return (ask_utils.is_request_type("IntentRequest")(handler_input) and
+                ask_utils.get_intent_name(handler_input) in INTENT_PREFIXES)
 
     def handle(self, handler_input):
         # type: (HandlerInput) -> Response
-        question = ask_utils.get_slot_value(handler_input, "pergunta")
+        # LibreIntent uses slot "texto": Alexa does not allow one slot name with two different types.
+        question = (ask_utils.get_slot_value(handler_input, "pregunta")
+                    or ask_utils.get_slot_value(handler_input, "texto"))
         if not question:
-            speak_output = "Não entendi a pergunta. Pode repetir?"
+            speak_output = "No entendí la pregunta. ¿Puedes repetirla?"
             return handler_input.response_builder.speak(speak_output).ask(speak_output).response
+
+        question = (INTENT_PREFIXES[ask_utils.get_intent_name(handler_input)] + " " + question).strip()
+
+        if client is None:
+            logger.error("Anthropic API key is missing or malformed")
+            return handler_input.response_builder.speak(NO_KEY_MESSAGE).set_should_end_session(True).response
 
         try:
             speak_output = ask_claude(handler_input, question)
-        except anthropic.APITimeoutError:
+        except ClaudeTooSlow:
             logger.warning("Claude timed out")
-            speak_output = "O Claude demorou demais para responder. Tente uma pergunta mais curta."
+            speak_output = "Claude se demoró demasiado en responder. Intenta de nuevo o haz una pregunta más corta."
         except anthropic.AuthenticationError:
-            logger.error("Invalid or missing Anthropic API key")
-            speak_output = "A chave da API do Claude não está configurada corretamente."
-        except anthropic.RateLimitError:
-            speak_output = "O Claude está ocupado agora. Tente de novo em alguns segundos."
+            logger.error("Anthropic rejected the API key")
+            speak_output = NO_KEY_MESSAGE
         except anthropic.APIStatusError as e:
             logger.error("Claude API error %s: %s", e.status_code, e.message)
-            speak_output = "Tive um problema ao falar com o Claude. Tente de novo."
-        except anthropic.APIConnectionError:
-            logger.error("Could not reach Claude API", exc_info=True)
-            speak_output = "Não consegui me conectar ao Claude. Tente de novo."
+            if _is_out_of_credit(e):
+                speak_output = NO_CREDIT_MESSAGE
+            elif e.status_code in (429, 529):
+                speak_output = "Claude está ocupado en este momento. Intenta de nuevo en unos segundos."
+            else:
+                speak_output = "Tuve un problema al hablar con Claude. Intenta de nuevo."
+        except anthropic.APIConnectionError as e:
+            # Only the type: the full error could include request headers.
+            logger.error("Could not reach Claude API: %s", type(e).__name__)
+            speak_output = "No pude conectarme con Claude. Intenta de nuevo."
 
         # No reprompt: answer and end the session, like built-in Alexa commands.
         return (
@@ -182,7 +275,7 @@ class HelpIntentHandler(AbstractRequestHandler):
 
     def handle(self, handler_input):
         # type: (HandlerInput) -> Response
-        speak_output = "Faça uma pergunta começando com, por exemplo, me diga, o que é, ou como. O que você quer saber?"
+        speak_output = "Hazme una pregunta que empiece, por ejemplo, con dime, qué es, quién, o cómo. ¿Qué quieres saber?"
 
         return (
             handler_input.response_builder
@@ -193,19 +286,21 @@ class HelpIntentHandler(AbstractRequestHandler):
 
 
 class CancelOrStopIntentHandler(AbstractRequestHandler):
-    """Single handler for Cancel and Stop Intent."""
+    """Single handler for Cancel, Stop and Navigate Home Intent."""
     def can_handle(self, handler_input):
         # type: (HandlerInput) -> bool
         return (ask_utils.is_intent_name("AMAZON.CancelIntent")(handler_input) or
-                ask_utils.is_intent_name("AMAZON.StopIntent")(handler_input))
+                ask_utils.is_intent_name("AMAZON.StopIntent")(handler_input) or
+                ask_utils.is_intent_name("AMAZON.NavigateHomeIntent")(handler_input))
 
     def handle(self, handler_input):
         # type: (HandlerInput) -> Response
-        speak_output = "Até mais!"
+        speak_output = "¡Hasta luego!"
 
         return (
             handler_input.response_builder
                 .speak(speak_output)
+                .set_should_end_session(True)
                 .response
         )
 
@@ -218,8 +313,8 @@ class FallbackIntentHandler(AbstractRequestHandler):
     def handle(self, handler_input):
         # type: (HandlerInput) -> Response
         logger.info("In FallbackIntentHandler")
-        speech = "Não entendi. Tente começar com me diga, ou o que é. O que você quer saber?"
-        reprompt = "Não ouvi direito. O que você quer saber?"
+        speech = "No entendí. Prueba a empezar con dime, o con qué es. ¿Qué quieres saber?"
+        reprompt = "No te escuché bien. ¿Qué quieres saber?"
 
         return handler_input.response_builder.speak(speech).ask(reprompt).response
 
@@ -250,7 +345,7 @@ class IntentReflectorHandler(AbstractRequestHandler):
     def handle(self, handler_input):
         # type: (HandlerInput) -> Response
         intent_name = ask_utils.get_intent_name(handler_input)
-        speak_output = "Você acionou " + intent_name + "."
+        speak_output = "Se activó " + intent_name + "."
 
         return (
             handler_input.response_builder
@@ -273,7 +368,7 @@ class CatchAllExceptionHandler(AbstractExceptionHandler):
         # type: (HandlerInput, Exception) -> Response
         logger.error(exception, exc_info=True)
 
-        speak_output = "Desculpe, tive um problema. Tente de novo."
+        speak_output = "Lo siento, tuve un problema. Intenta de nuevo."
 
         return (
             handler_input.response_builder
@@ -300,3 +395,5 @@ sb.add_request_handler(IntentReflectorHandler()) # make sure IntentReflectorHand
 sb.add_exception_handler(CatchAllExceptionHandler())
 
 lambda_handler = sb.lambda_handler()
+
+_startup_seconds = time.monotonic() - _MODULE_START

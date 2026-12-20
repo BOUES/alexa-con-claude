@@ -1,5 +1,9 @@
-# Anthropic API key - never commit to GitHub
+# Clave de Anthropic: nunca subirla
 lambda/anthropic_key.txt
 .env
+*.key
+# Archivos generados
 __pycache__/
+*.pyc
 dist/
+.venv/
