@@ -3,7 +3,7 @@
 Hazle preguntas a **Claude** (la IA de Anthropic) por voz desde tu **Amazon Echo**, en **español**, sin tener un computador encendido en tu casa.
 
 ```
-Tú:     "Alexa, claudia"
+Tú:     "Alexa, francisca"
 Alexa:  "Hola, soy Francisca. ¿Qué quieres saber?"
 Tú:     "¿Es verdad que los pulpos tienen tres corazones?"
 Alexa:  "Es cierto. Los pulpos tienen tres corazones: dos branquiales, que bombean la sangre a través de las branquias, y uno sistémico…"
@@ -34,7 +34,7 @@ Alexa:  "¡Hasta luego!"
    - [E. Conectar la skill con la Lambda](#e-conectar-la-skill-con-la-lambda)
    - [F. Probar en la consola de Alexa](#f-probar-en-la-consola-de-alexa)
    - [G. Probar en tu Echo](#g-probar-en-tu-echo)
-   - [H. Rutina para llamarla más corto ("Alexa, claudia")](#h-rutina-para-llamarla-más-corto-alexa-claudia)
+   - [H. Rutina para llamarla más corto ("Alexa, francisca")](#h-rutina-para-llamarla-más-corto-alexa-francisca)
 4. [Cómo usarla](#4-cómo-usarla)
 5. [Personalizar](#5-personalizar)
 6. [Problemas comunes](#6-problemas-comunes)
@@ -193,18 +193,18 @@ La skill en modo desarrollo aparece sola en los Echo de la **misma cuenta de Ama
 
 Usa "a" y no "al": *"pregúntale al asistente chat"* a veces no lo reconoce.
 
-### H. Rutina para llamarla más corto ("Alexa, claudia")
+### H. Rutina para llamarla más corto ("Alexa, francisca")
 
-Decir "pregúntale a asistente chat" es largo. Con una rutina basta con **"Alexa, claudia"**:
+Decir "pregúntale a asistente chat" es largo. Con una rutina basta con **"Alexa, francisca"**:
 
 1. App **Alexa** en el celular → **Más → Rutinas → +**.
 2. **Nombre de la rutina:** el que quieras, por ejemplo `claude`.
-3. **Cuando esto suceda → Voz →** escribe `claudia`. Alexa entiende "claudia" mucho mejor que "claude".
+3. **Cuando esto suceda → Voz →** escribe `francisca`. Puedes usar otro nombre, pero "claude" Alexa lo entiende peor.
 4. **Agregar acción → Personalizado →** escribe `abre asistente chat`.
 5. **Escuchar a Alexa desde:** elige tu Echo, o "el dispositivo con el que hablas" si aparece.
 6. **Guardar.** Puede tardar uno o dos minutos en activarse.
 
-Ahora: *"Alexa, claudia"* → *"Hola, soy Francisca. ¿Qué quieres saber?"* → dices tu pregunta tal cual.
+Ahora: *"Alexa, francisca"* → *"Hola, soy Francisca. ¿Qué quieres saber?"* → dices tu pregunta tal cual.
 
 ---
 
@@ -212,7 +212,7 @@ Ahora: *"Alexa, claudia"* → *"Hola, soy Francisca. ¿Qué quieres saber?"* →
 
 | Forma | Ejemplo | Notas |
 |---|---|---|
-| **Rutina + pregunta libre** (la más cómoda) | *"Alexa, claudia"* … *"nosotros en el futuro seremos más jóvenes"* | Después de abrir la skill puedes decir **cualquier frase**, sin palabra especial al inicio. |
+| **Rutina + pregunta libre** (la más cómoda) | *"Alexa, francisca"* … *"nosotros en el futuro seremos más jóvenes"* | Después de abrir la skill puedes decir **cualquier frase**, sin palabra especial al inicio. |
 | **Abrir la skill** | *"Alexa, abre asistente chat"* … tu pregunta | Igual que la rutina. |
 | **Una sola frase** | *"Alexa, pregúntale a asistente chat **dime** si los gatos ven colores"* | Aquí la pregunta **debe empezar** con una palabra gatillo. Si no, Alexa no se la pasa a la skill. |
 
