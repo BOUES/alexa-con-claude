@@ -13,6 +13,8 @@ Tú:     "Termina la conversación"
 Alexa:  "¡Hasta luego!"
 ```
 
+> **¿Quién es Francisca?** Es **Claude**. "Francisca" es solo el nombre que el autor quiso ponerle al saludo: no es otra IA ni otro modelo. Puedes ponerle el nombre que quieras en [Personalizar](#5-personalizar).
+
 **Novedades de la versión 1.1:** busca en **internet**, sabe la **fecha y la hora**, mantiene la **conversación** (puedes hacer preguntas relacionadas sin volver a llamarla) y se cierra con frases como *"termina la conversación"*. [Cómo actualizar](#actualizar-desde-la-versión-10).
 
 > Proyecto personal y no oficial. No está afiliado con Amazon ni con Anthropic.
@@ -71,7 +73,28 @@ Alexa:  "¡Hasta luego!"
 | Un **Amazon Echo** (o la app Alexa) | Hablarle | — |
 | Cuenta de **Amazon Developer** ([developer.amazon.com](https://developer.amazon.com/alexa/console/ask)) | Crear la skill | Gratis |
 | Cuenta de **AWS** ([aws.amazon.com](https://aws.amazon.com)) | Alojar el código (Lambda) | Gratis para uso personal (capa gratuita de Lambda: 1 millón de llamadas al mes). Pide tarjeta al registrarte |
-| Cuenta de **Anthropic** ([console.anthropic.com](https://console.anthropic.com)) | Usar Claude | Prepago. **5 USD** alcanzan para miles de preguntas con Haiku. Cada **búsqueda en internet** cuesta 0,01 USD aparte: con 5 USD, algo menos de 500 búsquedas |
+| Cuenta de **Anthropic** ([console.anthropic.com](https://console.anthropic.com)) | Usar Claude | Prepago, desde **5 USD**. Alcanzan para unas 400 preguntas con búsqueda en internet, o unas 10.000 sin búsqueda ([detalle](#cuánto-cuesta-cada-pregunta)) |
+
+### Cuánto cuesta cada pregunta
+
+Desde la versión 1.1, el costo depende de si Claude busca en internet. **Una pregunta con búsqueda cuesta unas 20 veces más que una sin búsqueda**, aunque sigue siendo poco más de un centavo de dólar:
+
+| Tipo de pregunta | Ejemplo | Costo aproximado | Con 5 USD |
+|---|---|---|---|
+| **Sin búsqueda** | *"¿los pulpos tienen tres corazones?"* | 0,0005 USD | unas 10.000 |
+| **Con búsqueda** | *"¿qué noticias hay hoy?"* | 0,012 USD | unas 400 |
+
+Si haces 10 preguntas al día, en un mes gastarías más o menos:
+
+| Cuántas buscan en internet | Al mes |
+|---|---|
+| Ninguna | 0,15 USD |
+| 3 de cada 10 | 1,20 USD |
+| Todas | 3,60 USD |
+
+Son **estimaciones**: el costo cambia según el largo de la conversación y de lo que Claude lea en internet. Tu gasto real está en la [consola de Anthropic](https://console.anthropic.com). Se calcularon con los [precios oficiales](https://platform.claude.com/docs/en/about-claude/pricing) de diciembre de 2026: 10 USD por cada 1.000 búsquedas, y Claude Haiku 5.5 a 0,10 USD por millón de tokens de entrada y 0,50 USD por millón de salida.
+
+**Para gastar menos:** Claude solo busca cuando la pregunta lo necesita. Si no quieres búsquedas, pon `WEB_SEARCH = False` ([Personalizar](#5-personalizar)).
 
 **Las cuentas pueden tener correos distintos.** La cuenta Amazon de tu Echo, la de AWS, la de developer y la de Anthropic no tienen que ser la misma. Lo único importante es que la **skill quede en la misma cuenta de Amazon que tu Echo**, o que tu Echo esté en esa cuenta, para poder probarla en modo desarrollo. Si usas la misma cuenta de Amazon para developer y para el Echo, todo funciona directo.
 
@@ -220,7 +243,7 @@ Todo se cambia en [`lambda/lambda_function.py`](lambda/lambda_function.py), al i
 
 | Qué | Variable | Valor actual |
 |---|---|---|
-| Saludo al abrir | `GREETING` | `"Hola, soy Francisca. ¿Qué quieres saber?"` |
+| Saludo al abrir y nombre | `GREETING` | `"Hola, soy Francisca. ¿Qué quieres saber?"`. Cambia "Francisca" por el nombre que quieras |
 | Texto antes de cada respuesta | `ANSWER_PREFIX` | `""` (ninguno). Ejemplo: `"Claude dice: "` |
 | Modelo | `MODEL` | `"claude-haiku-5-5"`. Modelos más grandes son más lentos y pueden pasarse de los 8 s de Alexa |
 | Estilo y largo de las respuestas | `SYSTEM_PROMPT` | Español neutro, de 2 a 4 oraciones, sin markdown |
