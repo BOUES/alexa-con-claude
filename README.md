@@ -7,7 +7,13 @@ Tú:     "Alexa, claudia"
 Alexa:  "Hola, soy Francisca. ¿Qué quieres saber?"
 Tú:     "¿Es verdad que los pulpos tienen tres corazones?"
 Alexa:  "Es cierto. Los pulpos tienen tres corazones: dos branquiales, que bombean la sangre a través de las branquias, y uno sistémico…"
+Tú:     "¿Y cuántos cerebros?"            ← sin volver a llamarla
+Tú:     "¿Qué noticias hay hoy?"          ← busca en internet
+Tú:     "Termina la conversación"
+Alexa:  "¡Hasta luego!"
 ```
+
+**Novedades de la versión 1.1:** busca en **internet**, sabe la **fecha y la hora**, mantiene la **conversación** (puedes hacer preguntas relacionadas sin volver a llamarla) y se cierra con frases como *"termina la conversación"*. [Cómo actualizar](#actualizar-desde-la-versión-10).
 
 > Proyecto personal y no oficial. No está afiliado con Amazon ni con Anthropic.
 > Es un fork de [Bravodin/claude-skill-alexa](https://github.com/Bravodin/claude-skill-alexa), que funciona en portugués y usa Alexa-hosted. Esta versión está en español, usa una función **AWS Lambda propia** y agrega el modo de pregunta libre. Todo el crédito de la idea original es de su autor.
@@ -65,7 +71,7 @@ Alexa:  "Es cierto. Los pulpos tienen tres corazones: dos branquiales, que bombe
 | Un **Amazon Echo** (o la app Alexa) | Hablarle | — |
 | Cuenta de **Amazon Developer** ([developer.amazon.com](https://developer.amazon.com/alexa/console/ask)) | Crear la skill | Gratis |
 | Cuenta de **AWS** ([aws.amazon.com](https://aws.amazon.com)) | Alojar el código (Lambda) | Gratis para uso personal (capa gratuita de Lambda: 1 millón de llamadas al mes). Pide tarjeta al registrarte |
-| Cuenta de **Anthropic** ([console.anthropic.com](https://console.anthropic.com)) | Usar Claude | Prepago. **5 USD** alcanzan para miles de preguntas con Haiku |
+| Cuenta de **Anthropic** ([console.anthropic.com](https://console.anthropic.com)) | Usar Claude | Prepago. **5 USD** alcanzan para miles de preguntas con Haiku. Cada **búsqueda en internet** cuesta 0,01 USD aparte: con 5 USD, algo menos de 500 búsquedas |
 
 **Las cuentas pueden tener correos distintos.** La cuenta Amazon de tu Echo, la de AWS, la de developer y la de Anthropic no tienen que ser la misma. Lo único importante es que la **skill quede en la misma cuenta de Amazon que tu Echo**, o que tu Echo esté en esa cuenta, para poder probarla en modo desarrollo. Si usas la misma cuenta de Amazon para developer y para el Echo, todo funciona directo.
 
@@ -190,11 +196,15 @@ Ahora: *"Alexa, claudia"* → *"Hola, soy Francisca. ¿Qué quieres saber?"* →
 **Palabras gatillo** para la forma de una sola frase: *dime, quiero saber, es verdad que, sabes, explícame, cuéntame, háblame de, qué, qué es, quién, cómo, por qué, para qué, cuándo, dónde, de dónde, cuál, cuánto, cuántos, escribe, recomiéndame, traduce, calcula…*
 
 **Tips:**
-- Después de cada respuesta la skill **se cierra**, como los comandos normales de Alexa. Para otra pregunta, vuelve a llamarla.
+- **Sigue conversando:** después de cada respuesta el micrófono queda abierto unos segundos. Pregunta otra cosa, o algo relacionado (*"¿y dónde nació?"*), sin decir "Alexa".
+- **Interrumpirla:** mientras habla, di *"Alexa"* y tu pregunta de corrido.
+- **Terminar:** *"termina la conversación"*, *"finaliza la llamada"*, *"cuelga"*, *"gracias"*, *"eso es todo"*, *"chao"*, o quédate en silencio.
+- **Si dice "Todavía estoy buscando":** responde *"sigue"* y te da la respuesta. Alexa solo espera unos 8 segundos, y a veces una búsqueda no alcanza.
+- **Memoria corta:** si la vuelves a abrir antes de 15 minutos, normalmente recuerda la conversación.
 - Habla **de corrido**. Si haces una pausa larga, Alexa cree que terminaste.
 - Si una respuesta no tiene sentido, probablemente Alexa transcribió mal. Repite la pregunta empezando con *"dime…"*.
 - Las respuestas son cortas, de 2 a 4 oraciones, porque se escuchan en voz alta.
-- Claude **no tiene internet ni sabe la fecha de hoy**: no sirve para noticias, clima ni resultados deportivos.
+- Claude busca en internet **solo cuando hace falta**: noticias, clima, precios, resultados. Usa la zona horaria configurada en tu Echo para la hora y las búsquedas locales. Puede equivocarse: para algo importante, revisa la fuente.
 
 ### ¿Por qué existe la "palabra gatillo"?
 
@@ -214,6 +224,10 @@ Todo se cambia en [`lambda/lambda_function.py`](lambda/lambda_function.py), al i
 | Texto antes de cada respuesta | `ANSWER_PREFIX` | `""` (ninguno). Ejemplo: `"Claude dice: "` |
 | Modelo | `MODEL` | `"claude-haiku-5-5"`. Modelos más grandes son más lentos y pueden pasarse de los 8 s de Alexa |
 | Estilo y largo de las respuestas | `SYSTEM_PROMPT` | Español neutro, de 2 a 4 oraciones, sin markdown |
+| Buscar en internet | `WEB_SEARCH` | `True`. Con `False` no busca y no hay costo por búsquedas |
+| Búsquedas por pregunta | `MAX_SEARCHES` | `1`. Más de una rara vez alcanza en los 8 s |
+| Cuánto recuerda | `MAX_TURNS` y `MEMORY_SECONDS` | 8 turnos y 15 minutos |
+| Frases para terminar | `GOODBYE_PHRASES` y `END_PATTERN` | *gracias, chao, termina la conversación…* |
 
 **Cómo aplicar un cambio:**
 1. Edita `lambda_function.py`.
@@ -221,6 +235,10 @@ Todo se cambia en [`lambda/lambda_function.py`](lambda/lambda_function.py), al i
 3. **Opción zip:** reemplaza `lambda_function.py` dentro de `asistente-chat-aws.zip` (o arma uno nuevo, ver [Para desarrolladores](#9-para-desarrolladores)) y súbelo en **Actualizar → Archivo .zip**.
 
 **Cambiar las frases del modo libre:** edita los valores del tipo `TextoLibre` en `interactionModels/custom/<idioma>.json`, súbelo en el JSON Editor, y luego **Save** y **Build skill**. No le cambies el nombre al slot `texto`: Alexa no permite usar el mismo nombre de slot (`pregunta`) con dos tipos distintos.
+
+### Actualizar desde la versión 1.0
+
+Descarga el `asistente-chat-aws.zip` nuevo desde [**Releases**](../../releases/latest) y súbelo en Lambda → **Código → Actualizar → Archivo .zip**. No hay que cambiar nada en la consola de Alexa ni volver a poner la clave.
 
 ---
 
@@ -232,7 +250,8 @@ Todo se cambia en [`lambda/lambda_function.py`](lambda/lambda_function.py), al i
 | *"Alexa no reconoce asistente chat"* | Dijiste "al asistente chat", o el idioma de la skill no coincide con el del Echo | Di *"pregúntale **a** asistente chat"* y revisa el idioma (sección 2) |
 | *"La clave de Claude no está configurada correctamente"* | Falta la variable `ANTHROPIC_API_KEY`, está mal pegada o fue borrada | Revisa Lambda → Configuración → Variables de entorno |
 | *"Se acabaron los créditos de Claude…"* | Sin saldo en Anthropic | Recarga en console.anthropic.com → Billing |
-| *"Claude se demoró demasiado en responder"* | Claude tardó más que los ~8 s que espera Alexa | Repite la pregunta o hazla más corta. La primera pregunta del día es la más lenta porque la Lambda "despierta" |
+| *"Todavía estoy buscando la respuesta. Di: sigue…"* | Claude tardó más que los ~8 s que espera Alexa | Di *"sigue"*. La primera pregunta del día es la más lenta porque la Lambda "despierta" |
+| No busca en internet y dice *"Tuve un problema al hablar con Claude"* | La búsqueda web puede estar desactivada en tu organización de Anthropic | Revísala en la consola de Anthropic → Settings → Capabilities, o pon `WEB_SEARCH = False` |
 | *"Hubo un problema con la respuesta de la skill"* | La Lambda falló o el endpoint está mal | Revisa el ARN en *Endpoint*, el disparador de Alexa con el Skill ID correcto, y los registros en Lambda → Monitorear → Ver registros de CloudWatch |
 | La consola de Lambda manda a *"Complete your account setup"* | No terminaste el registro de AWS | Completa el paso del plan de soporte (Basic – Free) |
 | El Build de la skill falla | El JSON se editó mal | Vuelve a subir el `.json` original del repo |
@@ -260,7 +279,7 @@ Todo se cambia en [`lambda/lambda_function.py`](lambda/lambda_function.py), al i
 | `interactionModels/custom/es-ES.json` | Modelo de voz para Español (España) |
 | `skill.json` | Manifiesto de la skill (nombre, descripción y frases de ejemplo) |
 | `scripts/build-zip-aws.py` | Arma `dist/asistente-chat-aws.zip` con el código y sus librerías |
-| `tests/probar.py` | 39 pruebas sin red: simulan Alexa y la API de Claude |
+| `tests/probar.py` | 74 pruebas sin red: simulan Alexa y la API de Claude |
 
 ---
 
@@ -282,16 +301,18 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate    Mac/Linux: source .venv/bin/activate
 pip install -r lambda/requirements.txt
 python tests/probar.py lambda
-# RESULTADO: 39 de 39 pruebas correctas
+# RESULTADO: 74 de 74 pruebas correctas
 ```
 
 Las pruebas bloquean la red y usan una clave falsa. Cubren las preguntas por cada intención y cada idioma, el modo libre, la limpieza de markdown y SSML, los errores de la API (clave inválida, sin créditos, saturación, timeout), el límite de 8 s de Alexa y que la clave nunca aparezca en los registros.
 
 ### Detalles técnicos
 
-- **Límite de tiempo:** Alexa corta a los ~8 s. La llamada a Claude tiene un tope duro de 6,5 s, que se reduce si la Lambda viene de un arranque en frío, y no reintenta.
+- **Límite de tiempo:** Alexa corta a los ~8 s. La llamada a Claude tiene un tope duro de 6,8 s, que se reduce si la Lambda viene de un arranque en frío. Si no alcanza, la llamada queda pendiente y *"sigue"* la recupera; si se perdió, pregunta de nuevo.
+- **Internet:** usa la [herramienta de búsqueda web](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool) de la API de Claude, en modo directo. No se leen en voz alta los pasos intermedios.
+- **Fecha y hora:** se pide la zona horaria del Echo a la API de Alexa, que no requiere permisos. Si falla, usa UTC.
 - **Esfuerzo bajo:** se pide `output_config: {"effort": "low"}` para respuestas rápidas.
-- **Historial:** la conversación se guarda en los atributos de sesión, hasta 6 turnos.
+- **Historial:** se guarda solo el texto de los últimos 8 turnos en los atributos de sesión, porque Alexa limita la respuesta a 24 KB. Una copia queda 15 minutos en la memoria de la Lambda.
 - **Prefijos:** Alexa entrega solo lo que capturó la casilla, sin la palabra de inicio. Por ejemplo, "quién inventó el teléfono" llega como "inventó el teléfono". El código vuelve a poner la palabra según la intención (`INTENT_PREFIXES`).
 
 ---
